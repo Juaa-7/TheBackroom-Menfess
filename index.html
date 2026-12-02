@@ -15,7 +15,7 @@ h1{font-size:28px;margin:0 0 4px;color:var(--ac,#e11d74)}
 .sub{color:var(--mut);margin:0 0 20px}
 .box{background:var(--surf);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:16px}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-input,textarea{width:100%;font:inherit;color:var(--tx);background:var(--page);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--page);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
 input[type=color]{padding:2px;height:40px}
 textarea{min-height:140px;resize:vertical}
 button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;background:var(--ac,#e11d74);color:#fff;cursor:pointer;margin:8px 8px 0 0}
@@ -78,7 +78,8 @@ async function diagnose(){
   }catch(e){return['❌ Tidak bisa terhubung ke Supabase. Cek SUPABASE_URL (bentuk: https://xxxx.supabase.co, tanpa / di akhir), koneksi internet, atau project Supabase sedang paused.']}
   try{
     const r=await fetch(SUPABASE_URL+'/rest/v1/settings?id=eq.1&select=id',{headers:{apikey:SUPABASE_KEY}});
-    if(!r.ok)out.push('❌ Tabel belum ada (kode '+r.status+'). Jalankan supabase.sql di SQL Editor.');
+    if(r.status===401||r.status===403)out.push('❌ Tabel ada, tapi izin akses (GRANT) belum diberikan ('+r.status+'). Jalankan ulang supabase.sql versi terbaru di SQL Editor.');
+    else if(!r.ok)out.push('❌ Tabel belum ada (kode '+r.status+'). Jalankan supabase.sql di SQL Editor.');
     else{const j=await r.json();out.push(j.length?'✅ Database siap':'❌ Tabel settings kosong. Jalankan ulang supabase.sql.')}
   }catch(e){out.push('❌ Gagal membaca database.')}
   return out}
@@ -117,8 +118,7 @@ async function sendView(slug){
   if(!info)return noLink();
   const box=h('div',{class:'box'});
   if(sent){
-    box.append(h('b',{},cfg.sent),h('img',{class:'prev',src:card(sent).toDataURL('image/png'),alt:'Pratinjau kartu menfess'}),
-      h('button',{on:{click:()=>download(sent)}},'Download gambar'),
+    box.append(h('b',{},cfg.sent),h('p',{class:'note'},'Menfess kamu sudah diteruskan ke admin.'),
       h('button',{class:'ghost',on:{click:()=>{sent=null;render()}}},'Kirim lagi'));
   }else{
     const to=h('input',{placeholder:cfg.toPlaceholder,maxlength:60}),tx=h('textarea',{placeholder:cfg.msgPlaceholder,maxlength:cfg.maxLen});
@@ -128,7 +128,7 @@ async function sendView(slug){
       if(Date.now()-lastSend<15000){err.textContent='Tunggu 15 detik sebelum mengirim lagi.';return}
       btn.disabled=true;err.textContent='Mengirim…';
       try{const ok=await api('rpc/send_menfess',{method:'POST',body:{p_slug:slug,p_to:to.value.trim(),p_body:text}});
-        if(!ok)throw new Error('ditolak');lastSend=Date.now();sent={to:to.value.trim(),text};render()}
+        if(!ok)throw new Error('ditolak');lastSend=Date.now();sent=true;render()}
       catch(e){err.textContent='Gagal mengirim ('+e.message+'). Link mungkin nonaktif, atau terlalu banyak kiriman. Coba lagi nanti.';btn.disabled=false}}}},cfg.btn);
     box.append(h('label',{},cfg.toLabel),to,h('label',{},'Pesan'),tx,cnt,btn,err)}
   return [h('h1',{},cfg.title),h('p',{class:'sub'},cfg.subtitle),box,h('div',{class:'foot'},cfg.footer)]}
@@ -187,13 +187,22 @@ async function adminView(){
     if(s.length<3)return alert('Slug minimal 3 karakter.');
     await api('links',{method:'POST',body:{slug:s,label:ll.value.trim()},auth:true});render()}}},'Buat link'));
   out.push(lk);
-  const inbox=h('div',{class:'box'},h('b',{},'Kotak masuk'),h('p',{class:'note'},'Tidak ada data pengirim yang disimpan.'));
-  try{msgs=await api('messages?select=*&order=created_at.desc&limit=200',{auth:true})}catch(e){msgs=[];inbox.append(h('p',{class:'note err'},'Gagal memuat pesan: '+e.message))}
-  if(!msgs.length)inbox.append(h('p',{class:'note'},'Belum ada menfess.'));
-  msgs.forEach(m=>inbox.append(h('div',{class:'msg'},h('small',{},new Date(m.created_at).toLocaleString('id-ID'),' · untuk ',m.to_name||'-',' · link ',m.slug),h('p',{},m.body),
-    h('button',{class:'ghost',on:{click:()=>download({to:m.to_name,text:m.body})}},'Download PNG'),
-    h('button',{class:'danger',on:{click:async()=>{await api('messages?id=eq.'+m.id,{method:'DELETE',auth:true});render()}}},'Hapus'))));
-  out.push(inbox);return out}
+  const inbox=h('div',{class:'box'},h('b',{},'Dashboard menfess'));
+  try{msgs=await api('messages?select=*&order=created_at.desc&limit=500',{auth:true})}catch(e){msgs=[];inbox.append(h('p',{class:'note err'},'Gagal memuat pesan: '+e.message))}
+  const td=new Date().toDateString(),nToday=msgs.filter(m=>new Date(m.created_at).toDateString()===td).length;
+  inbox.append(h('p',{class:'note'},'Total: '+msgs.length+' · Hari ini: '+nToday+'\nHanya admin yang bisa melihat dan mengunduh pesan. Tidak ada data pengirim yang disimpan.'));
+  const sel=h('select',{'aria-label':'Filter link'},h('option',{value:''},'Semua link'),links.map(l=>h('option',{value:l.slug},(l.label||l.slug)+' ('+msgs.filter(m=>m.slug===l.slug).length+')')));
+  const q=h('input',{placeholder:'Cari isi pesan atau nama penerima…',style:'margin-top:8px'});
+  const list=h('div',{});
+  const draw=()=>{list.replaceChildren();const f=sel.value,t=q.value.toLowerCase();
+    const rows=msgs.filter(m=>(!f||m.slug===f)&&(!t||((m.body||'')+' '+(m.to_name||'')).toLowerCase().includes(t)));
+    if(!rows.length)list.append(h('p',{class:'note'},msgs.length?'Tidak ada yang cocok.':'Belum ada menfess.'));
+    rows.forEach(m=>list.append(h('div',{class:'msg'},h('small',{},new Date(m.created_at).toLocaleString('id-ID'),' · untuk ',m.to_name||'-',' · link ',m.slug),h('p',{},m.body),
+      h('button',{class:'ghost',on:{click:()=>download({to:m.to_name,text:m.body})}},'Download PNG'),
+      h('button',{class:'danger',on:{click:async()=>{if(confirm('Hapus menfess ini?')){await api('messages?id=eq.'+m.id,{method:'DELETE',auth:true});render()}}}},'Hapus'))))};
+  sel.addEventListener('change',draw);q.addEventListener('input',draw);
+  inbox.append(sel,q,h('button',{class:'ghost',on:{click:()=>render()}},'Muat ulang'),list);draw();
+  out.splice(2,0,inbox);return out}
 
 async function render(){
   theme();const hs=location.hash.slice(1);let v;
