@@ -169,8 +169,12 @@ const pub=arr=>{const bk=h('div',{class:'bk pb'});themeVars(bk,cfg);
   bk.append(h('div',{class:'pbc'},brandEl(),h('div',{class:'hz',style:'margin-top:16px'}),...arr));return bk};
 
 /* Jaring pengaman: error apa pun selalu tampil, tidak pernah diam */
-addEventListener('unhandledrejection',e=>alert('Terjadi error: '+((e.reason&&e.reason.message)||e.reason)));
-addEventListener('error',e=>alert('Terjadi error: '+e.message));
+const _errSeen={};
+function softErr(m){m=String(m||'');if(/ResizeObserver|^Script error/i.test(m))return;const n=Date.now();if(_errSeen[m]&&n-_errSeen[m]<20000)return;_errSeen[m]=n;console.warn(m);
+  let b=document.getElementById('errbar');if(!b){b=document.createElement('div');b.id='errbar';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99;background:#3a1020;color:#ffd7e0;padding:10px 14px;border-radius:12px;font:13px/1.4 system-ui,sans-serif;pointer-events:none';document.body.append(b)}
+  b.textContent='Terjadi error: '+m;b.style.display='block';clearTimeout(b._t);b._t=setTimeout(()=>b.style.display='none',5000)}
+addEventListener('unhandledrejection',e=>softErr((e.reason&&e.reason.message)||e.reason));
+addEventListener('error',e=>softErr(e.message));
 
 async function refreshTok(){
   const r=lsGet('mf_r');if(!r)return false;
@@ -258,6 +262,7 @@ const devName=()=>{const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/CriOS|Chrome\//.test(u)?'Chrome':/Firefox|FxiOS/.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'';
   return os+(br?' · '+br:'')+(standalone()?' (aplikasi)':'')};
 const b64uToBytes=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const keyOK=s=>{try{const k=new Uint8Array(s.options.applicationServerKey),v=b64uToBytes(VAPID_PUBLIC);return k.length===v.length&&k.every((x,i)=>x===v[i])}catch(_){return true}};
 async function mySub(){if(!pushOK())return null;const reg=await navigator.serviceWorker.getRegistration();return reg?reg.pushManager.getSubscription():null}
 async function enablePush(){
   if(!pushOK())throw new Error('Browser ini belum mendukung notifikasi.');
@@ -266,6 +271,7 @@ async function enablePush(){
   if(perm!=='granted')throw new Error('Izin notifikasi tidak diberikan. Izinkan notifikasi untuk situs ini lalu coba lagi.');
   const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
+  if(sub&&!keyOK(sub)){const old=sub.endpoint;await sub.unsubscribe();sub=null;try{await api('push_subs?endpoint=eq.'+encodeURIComponent(old),{method:'DELETE',auth:true})}catch(_){}}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToBytes(VAPID_PUBLIC)});
   const j=sub.toJSON();
   await api('push_subs',{method:'POST',body:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,label:devName()},prefer:'resolution=merge-duplicates',auth:true})}
@@ -368,6 +374,9 @@ async function adminView(){
   try{pushList=await api('push_subs?select=endpoint,label,created_at&order=created_at.desc',{auth:true})}
   catch(e){pushErr='Tabel notifikasi belum siap ('+e.message+'). Jalankan supabase.sql versi terbaru di SQL Editor.'}
   const me=await mySub().catch(()=>null);
+  if(me&&!pushErr&&Notification.permission==='granted'&&keyOK(me)&&!pushList.some(p=>p.endpoint===me.endpoint)){
+    try{const j=me.toJSON();await api('push_subs',{method:'POST',body:{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,label:devName()},prefer:'resolution=merge-duplicates',auth:true});
+      pushList.unshift({endpoint:j.endpoint,label:devName(),created_at:new Date().toISOString()})}catch(_){}}
   const td=new Date().toDateString(),isToday=m=>new Date(m.created_at).toDateString()===td;
   const nToday=msgs.filter(isToday).length;
   const active=links.filter(l=>l.active);
@@ -486,6 +495,13 @@ async function adminView(){
   const bTest=h('button',{class:'btn gh',on:{click:async()=>{
     const reg=await navigator.serviceWorker.getRegistration();if(!reg)return alert('Aktifkan dulu.');
     await reg.showNotification('Tes Menfess 💌',{body:'Kalau ini muncul, notifikasi di perangkat ini siap.',icon:'icon-192.png',data:{url:'./#admin'}})}}},'Tes tampilan notifikasi');
+  const nRes=h('pre',{class:'note',style:'white-space:pre-wrap;margin-top:10px'});
+  const bSrv=h('button',{class:'btn gh',on:{click:async()=>{bSrv.disabled=true;nRes.textContent='Mengirim tes dari server…';
+    try{const r=await fetch(SUPABASE_URL+'/functions/v1/send-push',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+token},body:JSON.stringify({test:true})});
+      const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(_){}
+      nRes.textContent=j&&j.results?(j.results.length?j.results.map(x=>(x.ok?'✅ ':'❌ ')+x.label+(x.ok?'':' — '+x.msg)).join('\n'):'Belum ada perangkat terdaftar. Aktifkan dulu di perangkat.'):'Server membalas '+r.status+': '+t.slice(0,300)}
+    catch(e){nRes.textContent='Gagal menghubungi server: '+e.message}
+    bSrv.disabled=false}}},'Tes dari server');
   const nBtns=h('div',{class:'acts'});
   if(!pushOK()){
     nSt.textContent=isIOS&&!standalone()
@@ -493,12 +509,13 @@ async function adminView(){
       :'Browser ini belum mendukung notifikasi push. Coba Chrome, Edge, Firefox, atau Safari terbaru.'
   }else if(Notification.permission==='denied'){
     nSt.textContent='Notifikasi diblokir untuk situs ini. Buka pengaturan browser/aplikasi → izin situs → izinkan Notifikasi, lalu muat ulang.'
-  }else if(me){
+  }else if(me&&keyOK(me)){
     nSt.textContent='✅ Notifikasi aktif di perangkat ini. Setiap ada menfess baru, kamu akan dapat pemberitahuan.';nBtns.append(bTest,bOff)
   }else{
-    nSt.textContent='Notifikasi belum aktif di perangkat ini. Ketuk tombol di bawah, lalu pilih "Izinkan".';nBtns.append(bOn)}
+    nSt.textContent=me?'Langganan lama di perangkat ini memakai kunci yang berbeda. Ketuk tombol di bawah untuk memperbaruinya.':'Notifikasi belum aktif di perangkat ini. Ketuk tombol di bawah, lalu pilih "Izinkan".';nBtns.append(bOn)}
+  if(pushOK())nBtns.append(bSrv);
   sec.notif.append(head('Notifikasi','Dapat pemberitahuan di HP atau komputer setiap ada menfess baru.'),
-    h('div',{class:'card'},nSt,nBtns));
+    h('div',{class:'card'},nSt,nBtns,nRes));
   sec.notif.append(h('div',{class:'ct',style:'margin:22px 0 4px'},'Perangkat yang menerima notifikasi'),
     pushErr&&h('p',{class:'note err'},pushErr),
     !pushErr&&!pushList.length&&h('p',{class:'note'},'Belum ada perangkat. Aktifkan di HP dan/atau komputer kamu.'));
@@ -531,6 +548,7 @@ async function render(){
 addEventListener('hashchange',()=>{sent=null;render()});
 (async()=>{
   if(!noConfig()){try{const r=await api('settings?id=eq.1&select=data');if(r&&r[0])cfg={...D,...r[0].data}}catch(e){}}
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   render()})();
 </script>
 </body>
