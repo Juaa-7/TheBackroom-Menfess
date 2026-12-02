@@ -15,27 +15,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <title>Menfess</title>
 <style>
-:root{--page:var(--bgc,#fff1f7);--surf:#fff;--tx:#1f1720;--mut:#6b5d6e;--bd:#e8d9e2;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--page:#17101a;--surf:#241a28;--tx:#f6edf8;--mut:#b7a6bb;--bd:#3a2d3f;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-
-/* ================= HALAMAN PENGIRIM (publik) ================= */
-.pub{max-width:560px;margin:0 auto;padding:28px 16px 48px}
-.pub h1{font-size:28px;margin:0 0 4px;color:var(--ac,#e11d74)}
-.pub .sub{color:var(--mut);margin:0 0 20px}
-.pub .box{background:var(--surf);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:16px}
-.pub label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-.pub input,.pub textarea{width:100%;font:inherit;color:var(--tx);background:var(--page);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
-.pub textarea{min-height:140px;resize:vertical}
-.pub button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;background:var(--ac,#e11d74);color:#fff;cursor:pointer;margin:8px 8px 0 0}
-.pub button.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}
-.pub button:disabled{opacity:.5;cursor:wait}
-.pub :focus-visible{outline:3px solid var(--ac,#e11d74);outline-offset:2px}
-.pub .cnt{font-size:12px;color:var(--mut);text-align:right}
-.pub .note{font-size:14px;color:var(--mut);margin-top:10px;white-space:pre-wrap}
-.pub .err{color:#c0262d;font-weight:600}
-.pub .foot{text-align:center;color:var(--mut);font-size:13px;margin-top:24px}
+body{margin:0;background:#0d0a0f}
 
 /* ================= DASHBOARD ADMIN: tema The Backroom ================= */
 .bk{--bg:#0d0a0f;--panel:#161118;--panel2:#1d1620;--line:#2b2130;--tx:#f1ecf3;--mut:#9a8ea1;--pk:#d03fb0;--pk2:#8e2a86;--glow:rgba(208,63,176,.16);--ok:#7be0a8;--dg:#ff8aa1;color-scheme:dark;
@@ -119,6 +100,18 @@ body{margin:0;background:var(--page);color:var(--tx);font:16px/1.5 system-ui,-ap
 .bk .prevav{width:96px;height:96px;border-radius:50%;object-fit:cover;margin-top:10px;border:2px solid var(--pk)}
 .bk .card+.card{margin-top:12px}
 
+/* halaman pengirim: memakai tema yang sama persis dengan dashboard */
+.bk.pb{justify-content:center;padding:calc(28px + env(safe-area-inset-top,0px)) 16px calc(48px + env(safe-area-inset-bottom,0px))}
+.bk .pbc{width:min(560px,100%)}
+.bk .pbc h1{margin-top:22px}
+.bk .pbc .sub{color:var(--mut);margin-top:8px}
+.bk .pbc .card{margin-top:20px}
+.bk .pbc textarea{min-height:140px}
+.bk .pbc .btn{margin-top:14px}
+.bk .cnt{font-size:12px;color:var(--mut);text-align:right;margin-top:4px}
+.bk .foot{text-align:center;color:var(--mut);font-size:12px;letter-spacing:.25em;text-transform:uppercase;margin-top:28px;font-family:'Saira Stencil One',sans-serif}
+.bk .okmark{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--pk);color:var(--pk);box-shadow:0 0 14px var(--glow);font:20px 'Saira Stencil One',sans-serif;margin-bottom:12px}
+
 /* login */
 .bk.lg{align-items:center;justify-content:center;padding:24px 16px}
 .bk .lgc{width:min(420px,100%)}
@@ -154,7 +147,7 @@ const SUPABASE_KEY = "sb_publishable_lxO_aOJ98SQnHP6u2aBc8Q_AxpYY-xc";
 const VAPID_PUBLIC = "BKWNnIJ84nwehmzUZ31LBTjaxE9f9w56paSKXfEP-ZchukroeJMWhR3kHvzS_DojYgCzVC-V3b9uJEP_ae8UxYM";
 /* ===================================================== */
 
-const D={title:"Menfess Kampus",subtitle:"Kirim pesan anonim. Tanpa login, tanpa nama.",toLabel:"Untuk siapa?",toPlaceholder:"Nama atau inisial penerima",msgPlaceholder:"Tulis menfess kamu di sini…",btn:"Kirim Menfess",sent:"Terkirim! Identitasmu tetap anonim.",noLink:"Halaman ini hanya bisa dipakai lewat link khusus. Minta link menfess ke pengelola.",cardText:"MENFESS",footer:"100% anonim",accent:"#e11d74",bg:"#fff1f7",maxLen:500,
+const D={title:"Menfess Kampus",subtitle:"Kirim pesan anonim. Tanpa login, tanpa nama.",toLabel:"Untuk siapa?",toPlaceholder:"Nama atau inisial penerima",msgPlaceholder:"Tulis menfess kamu di sini…",btn:"Kirim Menfess",sent:"Terkirim! Identitasmu tetap anonim.",noLink:"Halaman ini hanya bisa dipakai lewat link khusus. Minta link menfess ke pengelola.",cardText:"MENFESS",footer:"100% anonim",maxLen:500,
   /* dashboard admin (tema The Backroom) */
   brandSmall:"THE",brandBig:"BACKROOM",dashName:"thebackroom",dashRole:"Sapphic base",dashBio:"Bagikan link dan terima pesan anonim.",statA:"Diterima",statB:"Hari ini",avatar:"",
   tBg:"",tPanel:"",tText:"",tPk:"",tPk2:""};
@@ -172,7 +165,8 @@ const rnd=()=>Math.random().toString(36).slice(2,10);
 const linkOf=s=>location.href.split('#')[0].replace(/\?.*$/,'')+'#to-'+s;
 const noConfig=()=>SUPABASE_URL.includes('XXXXXXXX')||SUPABASE_KEY.startsWith('ISI_');
 const setTok=(t,r)=>{token=t;lsSet('mf_t',t);lsSet('mf_r',t?(r||lsGet('mf_r')):null)};
-const pub=arr=>h('div',{class:'pub'},...arr);
+const pub=arr=>{const bk=h('div',{class:'bk pb'});themeVars(bk,cfg);
+  bk.append(h('div',{class:'pbc'},brandEl(),h('div',{class:'hz',style:'margin-top:16px'}),...arr));return bk};
 
 /* Jaring pengaman: error apa pun selalu tampil, tidak pernah diam */
 addEventListener('unhandledrejection',e=>alert('Terjadi error: '+((e.reason&&e.reason.message)||e.reason)));
@@ -214,7 +208,7 @@ async function diagnose(){
   }catch(e){out.push('❌ Gagal membaca database.')}
   return out}
 
-function theme(){const r=document.documentElement.style;r.setProperty('--ac',cfg.accent);r.setProperty('--bgc',cfg.bg);document.title=cfg.title}
+function theme(){document.title=cfg.title}
 
 /* warna dashboard: kosong = pakai tema asli The Backroom (otomatis gelap/terang) */
 const T_MAP={tBg:'--bg',tPanel:'--panel',tText:'--tx',tPk:'--pk',tPk2:'--pk2'};
@@ -285,21 +279,22 @@ function noLink(){return [h('h1',{},cfg.title),h('p',{class:'sub'},cfg.noLink)]}
 async function sendView(slug){
   let info=null;try{info=await api('rpc/get_link',{method:'POST',body:{p_slug:slug}})}catch(e){}
   if(!info)return noLink();
-  const box=h('div',{class:'box'});
+  const box=h('div',{class:'card'});
   if(sent){
-    box.append(h('b',{},cfg.sent),h('p',{class:'note'},'Menfess kamu sudah diteruskan ke admin.'),
-      h('button',{class:'ghost',on:{click:()=>{sent=null;render()}}},'Kirim lagi'));
+    box.append(h('div',{class:'okmark','aria-hidden':'true'},'✓'),h('div',{class:'ct'},cfg.sent),h('p',{class:'note'},'Menfess kamu sudah diteruskan ke admin.'),
+      h('div',{class:'acts'},h('button',{class:'btn gh',on:{click:()=>{sent=null;render()}}},'Kirim lagi')));
   }else{
     const to=h('input',{placeholder:cfg.toPlaceholder,maxlength:60}),tx=h('textarea',{placeholder:cfg.msgPlaceholder,maxlength:cfg.maxLen});
     const cnt=h('div',{class:'cnt'},'0/'+cfg.maxLen);tx.addEventListener('input',()=>cnt.textContent=tx.value.length+'/'+cfg.maxLen);
-    const err=h('div',{class:'note',role:'status'}),btn=h('button',{on:{click:async()=>{
-      const text=tx.value.trim();if(!text){err.textContent='Pesan masih kosong.';return}
-      if(Date.now()-lastSend<15000){err.textContent='Tunggu 15 detik sebelum mengirim lagi.';return}
+    const err=h('div',{class:'note',role:'status'}),btn=h('button',{class:'btn',on:{click:async()=>{
+      const text=tx.value.trim();err.className='note';if(!text){err.className='note err';err.textContent='Pesan masih kosong.';return}
+      if(Date.now()-lastSend<15000){err.className='note err';err.textContent='Tunggu 15 detik sebelum mengirim lagi.';return}
       btn.disabled=true;err.textContent='Mengirim…';
       try{const ok=await api('rpc/send_menfess',{method:'POST',body:{p_slug:slug,p_to:to.value.trim(),p_body:text}});
         if(!ok)throw new Error('ditolak');lastSend=Date.now();sent=true;render()}
-      catch(e){err.textContent='Gagal mengirim ('+e.message+'). Link mungkin nonaktif, atau terlalu banyak kiriman. Coba lagi nanti.';btn.disabled=false}}}},cfg.btn);
-    box.append(h('label',{},cfg.toLabel),to,h('label',{},'Pesan'),tx,cnt,btn,err)}
+      catch(e){err.className='note err';err.textContent='Gagal mengirim ('+e.message+'). Link mungkin nonaktif, atau terlalu banyak kiriman. Coba lagi nanti.';btn.disabled=false}}}},cfg.btn);
+    box.append(h('label',{for:'to'},cfg.toLabel),to,h('label',{for:'tx'},'Pesan'),tx,cnt,btn,err);
+    to.id='to';tx.id='tx'}
   return [h('h1',{},cfg.title),h('p',{class:'sub'},cfg.subtitle),box,h('div',{class:'foot'},cfg.footer)]}
 
 /* ====== LOGIN ADMIN ====== */
@@ -456,7 +451,7 @@ async function adminView(){
   /* ---------- TAMPILAN ---------- */
   const FD=[['brandSmall','Teks kecil logo (atas)'],['brandBig','Teks besar logo'],['dashName','Nama di dashboard (kosong = otomatis dari email)'],['dashRole','Keterangan di bawah nama (sidebar)'],['dashBio','Deskripsi di bawah judul','area'],['statA','Label statistik 1'],['statB','Label statistik 2'],
     ['tBg','Warna latar','color'],['tPanel','Warna kartu','color'],['tText','Warna teks','color'],['tPk','Warna aksen','color'],['tPk2','Warna aksen (saat disorot)','color']];
-  const F=[['title','Judul web'],['subtitle','Subjudul','area'],['toLabel','Label penerima'],['toPlaceholder','Placeholder penerima'],['msgPlaceholder','Placeholder pesan'],['btn','Teks tombol kirim'],['sent','Teks setelah terkirim','area'],['noLink','Teks jika tanpa link','area'],['cardText','Judul di gambar kartu'],['footer','Footer / teks kartu'],['accent','Warna utama','color'],['bg','Warna latar','color'],['maxLen','Maks. karakter','number']];
+  const F=[['title','Judul web'],['subtitle','Subjudul','area'],['toLabel','Label penerima'],['toPlaceholder','Placeholder penerima'],['msgPlaceholder','Placeholder pesan'],['btn','Teks tombol kirim'],['sent','Teks setelah terkirim','area'],['noLink','Teks jika tanpa link','area'],['cardText','Judul di gambar kartu'],['footer','Footer / teks kartu'],['maxLen','Maks. karakter','number']];
   const inp={};
   const addF=(host,arr)=>arr.forEach(([k,l,t])=>{const[lb,i]=field(k,l,T_MAP[k]?(cfg[k]||DEF_T[k]):cfg[k],t);inp[k]=i;host.append(lb,i)});
   let newAv=cfg.avatar||'',resetColors=false;
@@ -473,7 +468,7 @@ async function adminView(){
   colorKeys.forEach(k=>inp[k].addEventListener('input',()=>{resetColors=false;themeVars(bk,cur())}));
   cardD.append(h('div',{class:'acts'},h('button',{class:'btn gh',on:{click:()=>{resetColors=true;colorKeys.forEach(k=>inp[k].value=DEF_T[k]);themeVars(bk,{})}}},'Kembalikan warna asli')),
     h('p',{class:'note'},'Warna asli otomatis mengikuti mode gelap/terang perangkat. Perubahan warna langsung terlihat sebagai pratinjau; foto dan teks baru dipakai setelah klik "Simpan tampilan".'));
-  const cardS=h('div',{class:'card'},h('div',{class:'ct'},'Halaman pengirim'));
+  const cardS=h('div',{class:'card'},h('div',{class:'ct'},'Halaman pengirim'),h('p',{class:'note',style:'margin-top:4px'},'Warna & font halaman pengirim otomatis sama dengan dashboard (atur di kartu Dashboard admin).'));
   addF(cardS,F);
   sec.design.append(head('Tampilan','Atur dashboard dan halaman pengirim.'),cardD,cardS,
     h('div',{class:'acts'},h('button',{class:'btn',on:{click:async()=>{
