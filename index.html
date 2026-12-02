@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Menfess</title>
+<style>
+:root{--page:var(--bgc,#fff1f7);--surf:#fff;--tx:#1f1720;--mut:#6b5d6e;--bd:#e8d9e2;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--page:#17101a;--surf:#241a28;--tx:#f6edf8;--mut:#b7a6bb;--bd:#3a2d3f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:28px;margin:0 0 4px;color:var(--ac,#e11d74)}
+.sub{color:var(--mut);margin:0 0 20px}
+.box{background:var(--surf);border:1px solid var(--bd);border-radius:18px;padding:18px;margin-bottom:16px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,textarea{width:100%;font:inherit;color:var(--tx);background:var(--page);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+input[type=color]{padding:2px;height:40px}
+textarea{min-height:140px;resize:vertical}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 16px;background:var(--ac,#e11d74);color:#fff;cursor:pointer;margin:8px 8px 0 0}
+button.ghost{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+button.danger{background:#c0262d}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--ac,#e11d74);outline-offset:2px}
+.cnt{font-size:12px;color:var(--mut);text-align:right}
+.msg{border-top:1px solid var(--bd);padding:12px 0}.msg:first-child{border:0}
+.msg small{color:var(--mut)}.msg p{margin:4px 0;white-space:pre-wrap;word-break:break-word}
+code{background:var(--page);padding:2px 6px;border-radius:6px;word-break:break-all;font-size:13px}
+img.prev{width:100%;border-radius:14px;margin-top:10px}
+.note{font-size:14px;color:var(--mut);margin-top:10px;white-space:pre-wrap}
+.status{font-size:13px;color:var(--tx);line-height:1.7;white-space:pre-wrap}
+.err{color:#c0262d;font-weight:600}
+.foot{text-align:center;color:var(--mut);font-size:13px;margin-top:24px}
+</style>
+</head>
+<body><main id="app"></main>
+<script>
+/* ====== ISI DUA BARIS INI (lihat tutorial, langkah 4) ====== */
+const SUPABASE_URL = "https://ngrhgstkheddvbrkwzje.supabase.co";
+const SUPABASE_KEY = "sb_publishable_lxO_aOJ98SQnHP6u2aBc8Q_AxpYY-xc";
+/* =========================================================== */
+
+const D={title:"Menfess Kampus",subtitle:"Kirim pesan anonim. Tanpa login, tanpa nama.",toLabel:"Untuk siapa?",toPlaceholder:"Nama atau inisial penerima",msgPlaceholder:"Tulis menfess kamu di sini…",btn:"Kirim Menfess",sent:"Terkirim! Identitasmu tetap anonim.",noLink:"Halaman ini hanya bisa dipakai lewat link khusus. Minta link menfess ke pengelola.",cardText:"MENFESS",footer:"100% anonim",accent:"#e11d74",bg:"#fff1f7",maxLen:500};
+let cfg={...D},token=null,sent=null,lastSend=0,links=[],msgs=[];
+try{token=sessionStorage.getItem('mf_t')}catch(_){}
+const app=document.getElementById('app');
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==='on')for(const[ev,f]of Object.entries(v))e.addEventListener(ev,f);else if(n==='class')e.className=v;else e.setAttribute(n,v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c);return e};
+const clean=s=>(s||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,40);
+const rnd=()=>Math.random().toString(36).slice(2,10);
+const linkOf=s=>location.href.split('#')[0].replace(/\?.*$/,'')+'#to-'+s;
+const noConfig=()=>SUPABASE_URL.includes('XXXXXXXX')||SUPABASE_KEY.startsWith('ISI_');
+const setTok=t=>{token=t;try{t?sessionStorage.setItem('mf_t',t):sessionStorage.removeItem('mf_t')}catch(_){}};
+
+/* Jaring pengaman: error apa pun selalu tampil, tidak pernah diam */
+addEventListener('unhandledrejection',e=>alert('Terjadi error: '+((e.reason&&e.reason.message)||e.reason)));
+addEventListener('error',e=>alert('Terjadi error: '+e.message));
+
+async function api(path,{method='GET',body,prefer,auth}={}){
+  const hd={apikey:SUPABASE_KEY,'Content-Type':'application/json'};
+  if(auth&&token)hd.Authorization='Bearer '+token;
+  if(prefer)hd.Prefer=prefer;
+  const r=await fetch(SUPABASE_URL+'/rest/v1/'+path,{method,headers:hd,body:body?JSON.stringify(body):undefined});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(_){}
+  if(r.status===401){setTok(null);throw new Error('Sesi habis atau key salah (401). Login lagi.')}
+  if(!r.ok)throw new Error('Gagal ('+r.status+') '+((j&&(j.message||j.msg||j.hint))||''));
+  return j}
+
+/* Cek koneksi otomatis: menunjukkan persis apa yang salah */
+async function diagnose(){
+  const out=[];
+  if(noConfig())return['❌ SUPABASE_URL / SUPABASE_KEY di index.html belum diisi.'];
+  try{
+    const r=await fetch(SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:SUPABASE_KEY}});
+    if(r.ok)out.push('✅ Terhubung ke Supabase');
+    else if(r.status===401||r.status===403)out.push('❌ Key ditolak ('+r.status+'). Pakai anon/publishable key yang benar, bukan secret/service_role.');
+    else out.push('❌ Supabase membalas kode '+r.status+'. Cek SUPABASE_URL.');
+  }catch(e){return['❌ Tidak bisa terhubung ke Supabase. Cek SUPABASE_URL (bentuk: https://xxxx.supabase.co, tanpa / di akhir), koneksi internet, atau project Supabase sedang paused.']}
+  try{
+    const r=await fetch(SUPABASE_URL+'/rest/v1/settings?id=eq.1&select=id',{headers:{apikey:SUPABASE_KEY}});
+    if(!r.ok)out.push('❌ Tabel belum ada (kode '+r.status+'). Jalankan supabase.sql di SQL Editor.');
+    else{const j=await r.json();out.push(j.length?'✅ Database siap':'❌ Tabel settings kosong. Jalankan ulang supabase.sql.')}
+  }catch(e){out.push('❌ Gagal membaca database.')}
+  return out}
+
+function theme(){const r=document.documentElement.style;r.setProperty('--ac',cfg.accent);r.setProperty('--bgc',cfg.bg);document.title=cfg.title}
+
+function card(m){
+  const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d');
+  x.fillStyle=cfg.accent;x.fillRect(0,0,1080,1080);
+  x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.arc(980,100,260,0,7);x.fill();
+  x.fillStyle='#fff';x.beginPath();if(x.roundRect)x.roundRect(70,110,940,860,48);else x.rect(70,110,940,860);x.fill();
+  const F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  x.fillStyle=cfg.accent;x.font='bold 40px '+F;x.fillText(cfg.cardText,120,190);
+  x.fillStyle='#6b5d6e';x.font='34px '+F;x.fillText('Untuk: '+(m.to||'Seseorang'),120,250);
+  let fs=64,lines;
+  for(;fs>=26;fs-=2){x.font='600 '+fs+'px '+F;lines=[];
+    for(const p of String(m.text).split('\n')){let cur='';
+      for(const w of p.split(' ')){const t=cur?cur+' '+w:w;if(x.measureText(t).width>840&&cur){lines.push(cur);cur=w}else cur=t}
+      lines.push(cur)}
+    if(lines.length*fs*1.3<=560)break}
+  x.fillStyle='#1f1720';lines.forEach((l,i)=>x.fillText(l,120,310+fs+i*fs*1.3));
+  x.fillStyle='#6b5d6e';x.font='30px '+F;x.fillText(cfg.footer,120,935);
+  return c}
+
+async function download(m){
+  const c=card(m);const b=await new Promise(r=>c.toBlob(r,'image/png'));
+  const a=h('a',{href:URL.createObjectURL(b),download:'menfess-'+Date.now()+'.png'});
+  document.body.append(a);a.click();a.remove()}
+
+function field(k,label,val,type){const i=type==='area'?h('textarea',{id:'f-'+k,style:'min-height:70px'}):h('input',{id:'f-'+k,type:type||'text'});i.value=val;return[h('label',{for:'f-'+k},label),i]}
+
+function noLink(){return [h('h1',{},cfg.title),h('p',{class:'sub'},cfg.noLink)]}
+
+async function sendView(slug){
+  let info=null;try{info=await api('rpc/get_link',{method:'POST',body:{p_slug:slug}})}catch(e){}
+  if(!info)return noLink();
+  const box=h('div',{class:'box'});
+  if(sent){
+    box.append(h('b',{},cfg.sent),h('img',{class:'prev',src:card(sent).toDataURL('image/png'),alt:'Pratinjau kartu menfess'}),
+      h('button',{on:{click:()=>download(sent)}},'Download gambar'),
+      h('button',{class:'ghost',on:{click:()=>{sent=null;render()}}},'Kirim lagi'));
+  }else{
+    const to=h('input',{placeholder:cfg.toPlaceholder,maxlength:60}),tx=h('textarea',{placeholder:cfg.msgPlaceholder,maxlength:cfg.maxLen});
+    const cnt=h('div',{class:'cnt'},'0/'+cfg.maxLen);tx.addEventListener('input',()=>cnt.textContent=tx.value.length+'/'+cfg.maxLen);
+    const err=h('div',{class:'note',role:'status'}),btn=h('button',{on:{click:async()=>{
+      const text=tx.value.trim();if(!text){err.textContent='Pesan masih kosong.';return}
+      if(Date.now()-lastSend<15000){err.textContent='Tunggu 15 detik sebelum mengirim lagi.';return}
+      btn.disabled=true;err.textContent='Mengirim…';
+      try{const ok=await api('rpc/send_menfess',{method:'POST',body:{p_slug:slug,p_to:to.value.trim(),p_body:text}});
+        if(!ok)throw new Error('ditolak');lastSend=Date.now();sent={to:to.value.trim(),text};render()}
+      catch(e){err.textContent='Gagal mengirim ('+e.message+'). Link mungkin nonaktif, atau terlalu banyak kiriman. Coba lagi nanti.';btn.disabled=false}}}},cfg.btn);
+    box.append(h('label',{},cfg.toLabel),to,h('label',{},'Pesan'),tx,cnt,btn,err)}
+  return [h('h1',{},cfg.title),h('p',{class:'sub'},cfg.subtitle),box,h('div',{class:'foot'},cfg.footer)]}
+
+function loginView(msg){
+  const em=h('input',{type:'email',autocomplete:'username'}),pw=h('input',{type:'password',autocomplete:'current-password'});
+  const err=h('div',{class:'note err',role:'status'},msg||'');
+  const st=h('div',{class:'status'},'Memeriksa koneksi…');
+  diagnose().then(l=>{st.textContent=l.join('\n')});
+  const btn=h('button',{},'Masuk');
+  const go=async()=>{
+    if(!em.value.trim()||!pw.value){err.textContent='Isi email dan password dulu.';return}
+    btn.disabled=true;err.className='note';err.textContent='Memproses…';
+    try{
+      if(noConfig())throw new Error('CONFIG');
+      const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:em.value.trim(),password:pw.value})});
+      let j={};try{j=await r.json()}catch(_){}
+      if(!r.ok){err.className='note err';
+        const why=j.error_description||j.msg||j.message||('kode '+r.status);
+        err.textContent=r.status===400?'Login ditolak: '+why+'\nCek email/password. Pastikan akun sudah dibuat di Supabase (Authentication → Users) dan statusnya Confirmed.':'Login gagal ('+r.status+'): '+why;
+        return}
+      setTok(j.access_token);
+      let adm=false;
+      try{adm=await api('rpc/am_i_admin',{method:'POST',body:{},auth:true})}catch(e){setTok(null);throw new Error('SQLUPDATE:'+e.message)}
+      if(adm!==true){setTok(null);err.className='note err';err.textContent='Login berhasil, tapi email ini belum terdaftar sebagai admin.\nBuka Supabase → Table Editor → tabel admins, lalu tambahkan email ini (huruf kecil). Atau ganti email di supabase.sql dan Run lagi.';return}
+      err.textContent='Berhasil, memuat panel…';
+      await render();
+    }catch(e){err.className='note err';
+      if(e.message==='CONFIG')err.textContent='SUPABASE_URL / SUPABASE_KEY di index.html belum diisi.';
+      else if(e.message.startsWith('SQLUPDATE:'))err.textContent='Login berhasil, tapi pengecekan admin gagal: '+e.message.slice(10)+'\nBiasanya supabase.sql belum di-Run (atau versi lama). Jalankan supabase.sql versi terbaru.';
+      else err.textContent='Tidak bisa terhubung ke Supabase ('+e.message+'). Lihat "Status koneksi" di bawah.';
+    }finally{btn.disabled=false}};
+  btn.addEventListener('click',go);
+  [em,pw].forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')go()}));
+  return [h('h1',{},'Login admin'),h('div',{class:'box'},h('label',{},'Email'),em,h('label',{},'Password'),pw,btn,err),
+    h('div',{class:'box'},h('b',{},'Status koneksi'),st)]}
+
+async function adminView(){
+  if(!token)return loginView();
+  try{links=await api('links?select=*&order=created_at.desc',{auth:true})}
+  catch(e){return loginView('Data admin gagal dimuat: '+e.message+'\nCoba login lagi. Kalau berulang, jalankan ulang supabase.sql.')}
+  const out=[h('h1',{},'Panel admin'),h('button',{class:'ghost',on:{click:()=>{setTok(null);render()}}},'Keluar')];
+  const ds=h('div',{class:'box'},h('b',{},'Tampilan & teks'));
+  const F=[['title','Judul web'],['subtitle','Subjudul','area'],['toLabel','Label penerima'],['toPlaceholder','Placeholder penerima'],['msgPlaceholder','Placeholder pesan'],['btn','Teks tombol kirim'],['sent','Teks setelah terkirim','area'],['noLink','Teks jika tanpa link','area'],['cardText','Judul di gambar kartu'],['footer','Footer / teks kartu'],['accent','Warna utama','color'],['bg','Warna latar','color'],['maxLen','Maks. karakter','number']];
+  F.forEach(([k,l,t])=>ds.append(...field(k,l,cfg[k],t)));
+  ds.append(h('button',{on:{click:async()=>{const n={...cfg};F.forEach(([k,,t])=>{const v=document.getElementById('f-'+k).value;n[k]=t==='number'?Math.min(2000,Math.max(20,+v||500)):v});
+    await api('settings',{method:'POST',body:{id:1,data:n},prefer:'resolution=merge-duplicates',auth:true});cfg=n;theme();alert('Tersimpan.')}}},'Simpan tampilan'));
+  out.push(ds);
+  const lk=h('div',{class:'box'},h('b',{},'Link privat pengirim'),h('p',{class:'note'},'Hanya yang punya link ini bisa mengirim. Daftar link tidak bisa dilihat publik. Slug: huruf kecil, angka, minus (3–40 karakter).'));
+  links.forEach(l=>lk.append(h('div',{class:'msg'},h('div',{},l.label||l.slug,' ',h('small',{},l.active?'(aktif)':'(nonaktif)')),h('code',{},linkOf(l.slug)),
+    h('div',{},h('button',{class:'ghost',on:{click:async()=>{try{await navigator.clipboard.writeText(linkOf(l.slug));alert('Link disalin.')}catch(_){prompt('Salin link ini:',linkOf(l.slug))}}}},'Salin'),
+      h('button',{class:'ghost',on:{click:async()=>{await api('links?slug=eq.'+l.slug,{method:'PATCH',body:{active:!l.active},auth:true});render()}}},l.active?'Nonaktifkan':'Aktifkan'),
+      h('button',{class:'danger',on:{click:async()=>{if(confirm('Hapus link ini?')){await api('links?slug=eq.'+l.slug,{method:'DELETE',auth:true});render()}}}},'Hapus')))));
+  const ls=h('input',{placeholder:'slug custom, mis. kampus-abc (kosong = acak)'}),ll=h('input',{placeholder:'Label (mis. Angkatan 2025)'});
+  lk.append(h('label',{},'Tambah link baru'),ls,ll,h('button',{on:{click:async()=>{const s=clean(ls.value)||rnd();
+    if(s.length<3)return alert('Slug minimal 3 karakter.');
+    await api('links',{method:'POST',body:{slug:s,label:ll.value.trim()},auth:true});render()}}},'Buat link'));
+  out.push(lk);
+  const inbox=h('div',{class:'box'},h('b',{},'Kotak masuk'),h('p',{class:'note'},'Tidak ada data pengirim yang disimpan.'));
+  try{msgs=await api('messages?select=*&order=created_at.desc&limit=200',{auth:true})}catch(e){msgs=[];inbox.append(h('p',{class:'note err'},'Gagal memuat pesan: '+e.message))}
+  if(!msgs.length)inbox.append(h('p',{class:'note'},'Belum ada menfess.'));
+  msgs.forEach(m=>inbox.append(h('div',{class:'msg'},h('small',{},new Date(m.created_at).toLocaleString('id-ID'),' · untuk ',m.to_name||'-',' · link ',m.slug),h('p',{},m.body),
+    h('button',{class:'ghost',on:{click:()=>download({to:m.to_name,text:m.body})}},'Download PNG'),
+    h('button',{class:'danger',on:{click:async()=>{await api('messages?id=eq.'+m.id,{method:'DELETE',auth:true});render()}}},'Hapus'))));
+  out.push(inbox);return out}
+
+async function render(){
+  theme();const hs=location.hash.slice(1);let v;
+  try{
+    if(hs==='admin')v=await adminView();else if(hs.startsWith('to-'))v=await sendView(clean(hs.slice(3)));else v=noLink();
+  }catch(e){v=[h('h1',{},'Terjadi error'),h('p',{class:'note err'},e.message)]}
+  app.replaceChildren(...v.filter(Boolean))}
+
+addEventListener('hashchange',()=>{sent=null;render()});
+(async()=>{
+  if(!noConfig()){try{const r=await api('settings?id=eq.1&select=data');if(r&&r[0])cfg={...D,...r[0].data}}catch(e){}}
+  render()})();
+</script>
+</body>
+</html>
