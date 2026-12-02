@@ -30,18 +30,20 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui
 
 /* ============ BACKDROP: the cover art, softened, with slow drifting light ============ */
 .stage{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);pointer-events:none}
-.stage .art{position:absolute;inset:-8%;background:var(--art,none) center/cover no-repeat;filter:blur(22px) saturate(1.35) brightness(.62);opacity:.7;animation:drift 38s ease-in-out infinite alternate}
+.stage .art{position:absolute;inset:-8%;background:var(--art,none) center/cover no-repeat;filter:blur(22px) saturate(1.35) brightness(.62);opacity:.7;will-change:transform;animation:drift 60s linear infinite}
 .orb{position:absolute;border-radius:50%;opacity:.55;will-change:transform}
-.o1{width:62vmax;height:62vmax;left:-22vmax;top:-26vmax;background:radial-gradient(circle,var(--pk),transparent 62%);animation:o1 24s ease-in-out infinite alternate}
-.o2{width:70vmax;height:70vmax;right:-30vmax;bottom:-32vmax;background:radial-gradient(circle,var(--pk2),transparent 62%);animation:o2 30s ease-in-out infinite alternate}
-.o3{width:34vmax;height:34vmax;left:42%;top:30%;background:radial-gradient(circle,rgba(255,170,240,.55),transparent 65%);opacity:.22;animation:o3 20s ease-in-out infinite alternate}
+.o1{width:62vmax;height:62vmax;left:-22vmax;top:-26vmax;background:radial-gradient(circle,var(--pk),transparent 62%);animation:o1 48s linear infinite}
+.o2{width:70vmax;height:70vmax;right:-30vmax;bottom:-32vmax;background:radial-gradient(circle,var(--pk2),transparent 62%);animation:o2 64s linear infinite}
+.o3{width:34vmax;height:34vmax;left:42%;top:30%;background:radial-gradient(circle,rgba(255,170,240,.55),transparent 65%);opacity:.22;animation:o3 36s linear infinite}
 .stage .veil{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,transparent 30%,rgba(5,2,8,.78) 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");background-blend-mode:normal}
-.stage .strip{position:absolute;left:0;right:0;bottom:0;height:9px;background:repeating-linear-gradient(-45deg,var(--pk) 0 10px,transparent 10px 20px);background-size:28.3px 100%;opacity:.5;animation:strip 2.4s linear infinite}
-@keyframes drift{to{transform:scale(1.12) translate(-2%,2%)}}
-@keyframes o1{to{transform:translate(14vmax,10vmax) scale(1.15)}}
-@keyframes o2{to{transform:translate(-16vmax,-12vmax) scale(1.1)}}
-@keyframes o3{to{transform:translate(-12vmax,14vmax) scale(1.4)}}
-@keyframes strip{to{background-position:28.3px 0}}
+.stage .strip{position:absolute;left:0;right:0;bottom:0;height:9px;background:repeating-linear-gradient(-45deg,var(--pk) 0 10px,transparent 10px 20px);--sp:28.2843px;background-size:var(--sp) 100%;opacity:.5;animation:strip 2.4s linear infinite}
+/* Endless motion: each element travels a closed circle at constant speed (linear),
+   so there is no ease-in/out, no stop and no reverse at the loop point. */
+@keyframes drift{from{transform:scale(1.1) rotate(0deg) translateX(2.5%) rotate(0deg)}to{transform:scale(1.1) rotate(360deg) translateX(2.5%) rotate(-360deg)}}
+@keyframes o1{from{transform:rotate(0deg) translateX(13vmax)}to{transform:rotate(360deg) translateX(13vmax)}}
+@keyframes o2{from{transform:rotate(360deg) translateX(15vmax)}to{transform:rotate(0deg) translateX(15vmax)}}
+@keyframes o3{from{transform:rotate(0deg) translateX(11vmax)}to{transform:rotate(360deg) translateX(11vmax)}}
+@keyframes strip{from{background-position:0 0}to{background-position:var(--sp) 0}}
 
 /* ============ LIQUID GLASS ============ */
 .glass{position:relative;isolation:isolate;border-radius:24px;
@@ -66,7 +68,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui
 .bk main{flex:1;min-width:0;padding:14px clamp(4px,3vw,40px) 60px;max-width:1020px}
 .brand small{display:block;color:var(--mut);font:11px/1.5 'Saira Stencil One',sans-serif;letter-spacing:.3em}
 .brand b{display:block;font:28px/1 'Saira Stencil One',Impact,sans-serif;letter-spacing:.02em;text-shadow:0 2px 18px rgba(224,74,192,.35)}
-.hz{height:8px;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--pk) 0 8px,rgba(0,0,0,.55) 8px 16px);background-size:22.6px 100%;box-shadow:0 0 16px -2px var(--glow);animation:strip 1.8s linear infinite;opacity:.9}
+.hz{height:8px;border-radius:99px;background:repeating-linear-gradient(-45deg,var(--pk) 0 8px,rgba(0,0,0,.55) 8px 16px);--sp:22.6274px;background-size:var(--sp) 100%;box-shadow:0 0 16px -2px var(--glow);animation:strip 1.8s linear infinite;opacity:.9}
 .bk nav{display:flex;flex-direction:column;gap:5px}
 .bk nav button{all:unset;box-sizing:border-box;position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;color:var(--mut);font-weight:500;transition:background .3s var(--ease),color .25s,transform .4s var(--spring),box-shadow .3s;-webkit-tap-highlight-color:transparent}
 .bk nav button .ic{transition:transform .45s var(--spring),color .25s}
@@ -245,8 +247,8 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui
 .pv{position:relative;border-radius:22px;overflow:hidden;background:rgba(0,0,0,.3);display:grid;place-items:center;aspect-ratio:4/5;box-shadow:0 18px 40px -16px rgba(0,0,0,.8),0 0 0 1px var(--line)}
 .pv.story{aspect-ratio:9/16;max-height:56vh;margin:0 auto}
 .pv img{width:100%;height:100%;object-fit:contain;display:block;animation:rise .6s var(--ease) both}
-.pv.load::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.14) 50%,transparent 70%);background-size:220% 100%;animation:shim 1.2s linear infinite}
-@keyframes shim{from{background-position:120% 0}to{background-position:-120% 0}}
+.pv.load::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.14) 50%,transparent 70%);background-size:220% 100%;animation:shim 1.4s linear infinite}
+@keyframes shim{from{background-position:150% 0}to{background-position:-150% 0}}
 .seg{display:flex;gap:4px;padding:4px;border-radius:16px;margin:14px 0 4px;background:rgba(0,0,0,.25);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
 .seg button{all:unset;box-sizing:border-box;flex:1;text-align:center;padding:8px;border-radius:12px;cursor:pointer;font-size:13px;font-weight:600;color:var(--mut);transition:background .3s var(--ease),color .25s,transform .3s var(--spring)}
 .seg button.on{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--pk) 55%,transparent),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
