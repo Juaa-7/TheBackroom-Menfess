@@ -149,7 +149,7 @@ const VAPID_PUBLIC = "BKWNnIJ84nwehmzUZ31LBTjaxE9f9w56paSKXfEP-ZchukroeJMWhR3kHv
 
 const D={title:"Menfess Kampus",subtitle:"Kirim pesan anonim. Tanpa login, tanpa nama.",toLabel:"Untuk siapa?",toPlaceholder:"Nama atau inisial penerima",msgPlaceholder:"Tulis menfess kamu di sini…",btn:"Kirim Menfess",sent:"Terkirim! Identitasmu tetap anonim.",noLink:"Halaman ini hanya bisa dipakai lewat link khusus. Minta link menfess ke pengelola.",cardText:"MENFESS",footer:"100% anonim",maxLen:500,
   /* dashboard admin (tema The Backroom) */
-  brandSmall:"THE",brandBig:"BACKROOM",dashName:"thebackroom",dashRole:"Sapphic base",dashBio:"Bagikan link dan terima pesan anonim.",statA:"Diterima",statB:"Hari ini",avatar:"",
+  brandSmall:"THE",brandBig:"BACKROOM",dashName:"thebackroom",dashRole:"Sapphic base",dashBio:"Bagikan link dan terima pesan anonym.",statA:"Diterima",statB:"Hari ini",avatar:"",
   tBg:"",tPanel:"",tText:"",tPk:"",tPk2:""};
 let cfg={...D},sent=null,lastSend=0,links=[],msgs=[],adminTab='inbox',curLink='',inTab='r',newest=true;
 
@@ -240,7 +240,7 @@ async function card(m){
       lines.push(cur)}
     if(lines.length*fs*1.25<=620)break}
   lines.forEach((l,i)=>x.fillText(l,90,270+fs+i*fs*1.25));
-  x.globalAlpha=.8;x.font='30px '+BF;x.fillText('Anonim · '+(cfg.footer||''),90,1000);x.globalAlpha=1;
+  x.globalAlpha=.8;x.font='30px '+BF;x.fillText('Anonym · '+(cfg.footer||''),90,1000);x.globalAlpha=1;
   return c}
 
 function field(k,label,val,type){const i=type==='area'?h('textarea',{id:'f-'+k}):h('input',{id:'f-'+k,type:type||'text'});i.value=val;return[h('label',{for:'f-'+k},label),i]}
@@ -358,7 +358,7 @@ function openShare(m){
   const ov=h('div',{class:'modal show',on:{click:e=>{if(e.target===ov)ov.remove()}}});
   const opt=(lb,mode)=>h('button',{class:'btn gh',on:{click:()=>shareMsg(m,mode)}},lb);
   ov.append(h('div',{class:'share',role:'dialog','aria-label':'Bagikan menfess'},
-    h('div',{class:'poster'},h('b',{},cfg.cardText),h('q',{},String(m.text).trim()),h('small',{},(m.to?'Untuk: '+m.to+' · ':'')+'Anonim · '+(cfg.footer||''))),
+    h('div',{class:'poster'},h('b',{},cfg.cardText),h('q',{},String(m.text).trim()),h('small',{},(m.to?'Untuk: '+m.to+' · ':'')+'Anonym · '+(cfg.footer||''))),
     h('div',{class:'row'},opt('Stories','ig'),opt('WhatsApp','wa'),opt('Lainnya','more'),opt('Simpan','save')),
     h('div',{class:'row'},h('button',{class:'btn',on:{click:()=>ov.remove()}},'Batal'))));
   return ov}
@@ -423,7 +423,7 @@ async function adminView(){
     if(!newest)rows=rows.slice().reverse();
     if(!rows.length)list.append(h('div',{class:'empty'},msgs.length?'Tidak ada yang cocok.':'Belum ada menfess. Bagikan link kamu untuk mulai menerima.'));
     rows.forEach(m=>list.append(h('div',{class:'msg'},
-      h('small',{},h('b',{},'Anonim'),' · '+fmt(m.created_at)+(m.to_name?' · untuk '+m.to_name:'')+' · '+labelOf(m.slug)),
+      h('small',{},h('b',{},'Anonym'),' · '+fmt(m.created_at)+(m.to_name?' · untuk '+m.to_name:'')+' · '+labelOf(m.slug)),
       h('p',{},m.body),
       h('div',{class:'act'},
         h('button',{class:'rp',on:{click:async()=>{if(confirm('Hapus menfess ini?')){await api('messages?id=eq.'+m.id,{method:'DELETE',auth:true});render()}}}},'Hapus'),
